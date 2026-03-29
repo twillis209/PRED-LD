@@ -1,3 +1,4 @@
+import os
 import dask.dataframe as dd
 import numpy as np
 import pandas as pd
@@ -17,6 +18,7 @@ def get_complement(allele):
 
 
 def harmonise_data_TOP_LD(joined_data_ref):
+    joined_data_ref = joined_data_ref.copy()
     joined_data_ref["REF_complement"] = joined_data_ref["REF1"].apply(get_complement)
     joined_data_ref["ALT_complement"] = joined_data_ref["ALT1"].apply(get_complement)
 
@@ -52,6 +54,7 @@ def harmonise_data_TOP_LD(joined_data_ref):
 
 
 def harmonise_data_Pheno_Scanner(joined_data_ref):
+    joined_data_ref = joined_data_ref.copy()
     joined_data_ref["REF_complement"] = joined_data_ref["REF2"].apply(get_complement)
     joined_data_ref["ALT_complement"] = joined_data_ref["ALT2"].apply(get_complement)
 
@@ -87,6 +90,7 @@ def harmonise_data_Pheno_Scanner(joined_data_ref):
 
 
 def harmonise_data_Hap_Map(joined_data_ref):
+    joined_data_ref = joined_data_ref.copy()
     joined_data_ref["REF_complement"] = joined_data_ref["REF1"].apply(get_complement)
     joined_data_ref["ALT_complement"] = joined_data_ref["ALT1"].apply(get_complement)
 
@@ -121,7 +125,7 @@ def harmonise_data_Hap_Map(joined_data_ref):
     return joined_data_ref
 
 
-def Hap_Map_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list, ref_dir='ref'):
+def Hap_Map_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list, ref_dir='ref', output_dir='.'):
     print(f"Loading Hap Map files ({population}) ...")
 
     if population not in ['YRI', 'CHB', 'JPT', 'CEU', 'MKK', 'LWK', 'CHD', 'GIH', "TSI", 'MEX', "ASW"]:
@@ -187,16 +191,16 @@ def Hap_Map_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold
     #final_result.to_csv('LD_info_Hap_Map_chr' + str(chrom) + '.txt', sep="\t", index=False)
 
     final_result.rename(columns={"MAF1": "ALT_AF1", "MAF2": "ALT_AF2"}).to_csv(
-        'LD_info_Hap_Map_chr' + str(chrom) + '.txt', sep="\t", index=False
+        os.path.join(output_dir, 'LD_info_Hap_Map_chr' + str(chrom) + '.txt'), sep="\t", index=False
     )
 
     return final_result
 
 
-def Hap_Map_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list, ref_dir='ref'):
+def Hap_Map_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list, ref_dir='ref', output_dir='.'):
     # Fetch LD info data
     outputData = Hap_Map_LD_info_dask(list(study_df['snp']), chromosome, population, maf_input, r2threshold,
-                                      imp_snp_list, ref_dir)
+                                      imp_snp_list, ref_dir, output_dir)
 
     outputData = pd.merge(outputData, study_df, left_on='rsID1', right_on='snp', how='left')
     outputData['chr'] = chromosome
@@ -301,7 +305,7 @@ def Hap_Map_process(study_df, r2threshold, population, maf_input, chromosome, im
     return out_df
 
 
-def pheno_Scanner_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list, ref_dir='ref'):
+def pheno_Scanner_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list, ref_dir='ref', output_dir='.'):
     if R2_threshold < 0.8:
         print("Pheno Scanner include data with a R2 threshold >= 0.8. The R2 threshold will be set to 0.8")
         R2_threshold = 0.8
@@ -366,16 +370,16 @@ def pheno_Scanner_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_thr
     # final_result.to_csv('LD_info_chr' + str(chrom) + '.txt', sep="\t", index=False)
    # final_result.to_csv('LD_info_Pheno_Scanner_chr_' + str(chrom) + '.txt', sep="\t", index=False)
     final_result.rename(columns={"MAF1": "ALT_AF1", "MAF2": "ALT_AF2"}).to_csv(
-        'LD_info_Pheno_Scanner_chr_' + str(chrom) + '.txt', sep="\t", index=False
+        os.path.join(output_dir, 'LD_info_Pheno_Scanner_chr_' + str(chrom) + '.txt'), sep="\t", index=False
     )
 
     return final_result
 
 
-def pheno_Scanner_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list, ref_dir='ref'):
+def pheno_Scanner_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list, ref_dir='ref', output_dir='.'):
     # Fetch LD info data
     outputData = pheno_Scanner_LD_info_dask(list(study_df['snp']), chromosome, population, maf_input, r2threshold,
-                                            imp_snp_list, ref_dir)
+                                            imp_snp_list, ref_dir, output_dir)
     outputData = pd.merge(outputData, study_df, left_on='rsID2', right_on='snp', how='left')
 
     outputData['chr'] = chromosome
@@ -477,7 +481,7 @@ def pheno_Scanner_process(study_df, r2threshold, population, maf_input, chromoso
     return out_df
 
 
-def TOP_LD_info(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list, ref_dir='ref'):
+def TOP_LD_info(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list, ref_dir='ref', output_dir='.'):
     print("Loading TOP-LD files...")
     # Consider converting these to Parquet for better performance
     maf_file = f'{ref_dir}/TOP_LD/' + population + '/SNV/'+ population + '_chr' + str(
@@ -531,15 +535,15 @@ def TOP_LD_info(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp
     result.reset_index(inplace=True, drop=True)
     #result.to_csv('LD_info_TOP_LD_chr' + str(chrom) + '.txt', sep="\t", index=False)
     result.rename(columns={"MAF1": "ALT_AF1", "MAF2": "ALT_AF2"}).to_csv(
-        'LD_info_TOP_LD_chr' + str(chrom) + '.txt', sep="\t", index=False
+        os.path.join(output_dir, 'LD_info_TOP_LD_chr' + str(chrom) + '.txt'), sep="\t", index=False
     )
     return result
 
 
-def TOP_LD_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list, ref_dir='ref'):
+def TOP_LD_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list, ref_dir='ref', output_dir='.'):
     # Fetch LD info data
 
-    outputData = TOP_LD_info(list(study_df['snp']), chromosome, population, maf_input, r2threshold, imp_snp_list, ref_dir)
+    outputData = TOP_LD_info(list(study_df['snp']), chromosome, population, maf_input, r2threshold, imp_snp_list, ref_dir, output_dir)
     # Harmonise with TOP-LD
     print("Harmonise with TOP-LD panel...")
 
@@ -657,12 +661,13 @@ def TOP_LD_process(study_df, r2threshold, population, maf_input, chromosome, imp
     return out_df
 
 
-def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_snp_list, ref_dir='ref'):
+def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_snp_list, ref_dir='ref', output_dir='.'):
     final_results_list = []
 
     study_df = pd.read_csv(file_path, sep="\t")
     chroms = list(set(study_df['chr']))
     ref_panel = ref_file
+    os.makedirs(output_dir, exist_ok=True)
     # Check if all required columns are present
     required_columns = ['snp', 'chr', 'pos', 'beta', 'SE']  # The required order of columns
 
@@ -674,7 +679,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
     # Depending on the reference panel...
     if ref_panel == 'TOP_LD':
         for chrom in chroms:
-            final_data = TOP_LD_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
+            final_data = TOP_LD_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
             data = pd.read_csv(file_path, sep="\t")
 
@@ -684,7 +689,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
             final_data = pd.concat([final_data, data], ignore_index=True)
             print(f"Total : {len(final_data)} SNPs")
 
-            final_data.to_csv("imputation_results_chr" + str(chrom) + ".txt", sep="\t", index=False)
+            final_data.to_csv(os.path.join(output_dir, "imputation_results_chr" + str(chrom) + ".txt"), sep="\t", index=False)
 
             print("Check 'imputation_results_chr" + str(chrom) + ".txt' for the results")
             print("Check 'LD_info_chr" + str(chrom) + ".txt' for LD information")
@@ -700,12 +705,12 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
             # Concatenate the two DataFrames back together. You might consider resetting the index.
             final_data = pd.concat([final_df_miss, final_df_init]).reset_index(drop=True)
-            final_data.to_csv("imputation_results_chr_all.txt", sep="\t", index=False)
+            final_data.to_csv(os.path.join(output_dir, "imputation_results_chr_all.txt"), sep="\t", index=False)
             print("Check 'imputation_results_chr_all.txt' for results")
 
     if ref_panel == 'Pheno_Scanner':
         for chrom in chroms:
-            final_data = pheno_Scanner_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
+            final_data = pheno_Scanner_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
             data = pd.read_csv(file_path, sep="\t")
             data['z'] = data['beta'] / data['SE']
@@ -714,7 +719,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
             final_data = pd.concat([final_data, data], ignore_index=True)
             print(f"Total : {len(final_data)} SNPs")
 
-            final_data.to_csv("imputation_results_chr" + str(chrom) + ".txt", sep="\t", index=False)
+            final_data.to_csv(os.path.join(output_dir, "imputation_results_chr" + str(chrom) + ".txt"), sep="\t", index=False)
 
             print("Check 'imputation_results_chr" + str(chrom) + ".txt' for the results")
             print("Check 'LD_info_chr" + str(chrom) + ".txt' for LD information")
@@ -730,12 +735,12 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
             # Concatenate the two DataFrames back together. You might consider resetting the index.
             final_data = pd.concat([final_df_miss, final_df_init]).reset_index(drop=True)
-            final_data.to_csv("imputation_results_chr_all.txt", sep="\t", index=False)
+            final_data.to_csv(os.path.join(output_dir, "imputation_results_chr_all.txt"), sep="\t", index=False)
             print("Check 'imputation_results_chr_all.txt' for results")
 
     if ref_panel == 'Hap_Map':
         for chrom in chroms:
-            final_data = Hap_Map_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
+            final_data = Hap_Map_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
             data = pd.read_csv(file_path, sep="\t")
             data['z'] = data['beta'] / data['SE']
@@ -744,7 +749,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
             final_data = pd.concat([final_data, data], ignore_index=True)
             print(f"Total : {len(final_data)} SNPs")
 
-            final_data.to_csv("imputation_results_chr" + str(chrom) + ".txt", sep="\t", index=False)
+            final_data.to_csv(os.path.join(output_dir, "imputation_results_chr" + str(chrom) + ".txt"), sep="\t", index=False)
 
             print("Check 'imputation_results_chr" + str(chrom) + ".txt' for the results")
             print("Check 'LD_info_chr" + str(chrom) + ".txt' for LD information")
@@ -760,7 +765,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
             # Concatenate the two DataFrames back together. You might consider resetting the index.
             final_data = pd.concat([final_df_miss, final_df_init]).reset_index(drop=True)
-            final_data.to_csv("imputation_results_chr_all.txt", sep="\t", index=False)
+            final_data.to_csv(os.path.join(output_dir, "imputation_results_chr_all.txt"), sep="\t", index=False)
             print("Check 'imputation_results_chr_all.txt' for results")
 
     if ref_panel == 'all_panels':
@@ -770,7 +775,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
             # For HapMap, we need to take all the panels and merge them...
             if population == 'EUR':
                 pop_hm = "CEU"
-                final_data_hm = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
+                final_data_hm = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
                 # pop_hm = "TSI"
                 # final_data_hm_TSI = Hap_Map_process(study_df, r2threshold, pop_hm , maf_input, chrom, imp_snp_list)
@@ -783,32 +788,32 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
             if population == 'AFR':
                 pop_hm = "YRI"
-                final_data_hm_YRI = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
+                final_data_hm_YRI = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
                 pop_hm = "MKK"
-                final_data_hm_MKK = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
+                final_data_hm_MKK = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
                 pop_hm = "LWK"
-                final_data_hm_LWK = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
+                final_data_hm_LWK = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
                 pop_hm = "ASW"
-                final_data_hm_ASW = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
+                final_data_hm_ASW = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
                 final_data_hm = pd.concat([final_data_hm_YRI, final_data_hm_MKK, final_data_hm_LWK, final_data_hm_ASW])
 
             if population == 'EAS':
                 pop_hm = "CHB"
-                final_data_hm_CHB = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
+                final_data_hm_CHB = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
                 pop_hm = "JPT"
-                final_data_hm_JPT = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
+                final_data_hm_JPT = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
                 pop_hm = "CHD"
-                final_data_hm_CHD = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
+                final_data_hm_CHD = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
                 final_data_hm = pd.concat([final_data_hm_CHB, final_data_hm_JPT, final_data_hm_CHD])
 
             if population == 'SAS':
                 pop_hm = 'GIH'
-                final_data_hm = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
+                final_data_hm = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
             # Keep the largest R2 value if a snp is common in any of the panels
             final_data_hm = final_data_hm.groupby('snp').apply(lambda x: x.loc[x['R2'].idxmax()]).reset_index(drop=True)
@@ -816,9 +821,9 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
             # final_data_hm = Hap_Map_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list)
 
-            final_data_ps = pheno_Scanner_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
+            final_data_ps = pheno_Scanner_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
-            final_data_tld = TOP_LD_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
+            final_data_tld = TOP_LD_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
             final_data_ps['source'] = 'Pheno Scanner'
             final_data_tld['source'] = 'TOP-LD'
@@ -843,7 +848,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
             print(f"Total : {len(final_data)} SNPs")
 
-            final_data.to_csv("imputation_results_chr" + str(chrom) + ".txt", sep="\t", index=False)
+            final_data.to_csv(os.path.join(output_dir, "imputation_results_chr" + str(chrom) + ".txt"), sep="\t", index=False)
 
             print("Check 'imputation_results_chr" + str(chrom) + ".txt' for the results")
             print("Check 'LD_info_chr" + str(chrom) + ".txt' for LD information")
@@ -859,5 +864,5 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
             # Concatenate the two DataFrames back together. You might consider resetting the index.
             final_data = pd.concat([final_df_miss, final_df_init]).reset_index(drop=True)
-            final_data.to_csv("imputation_results_chr_all.txt", sep="\t", index=False)
+            final_data.to_csv(os.path.join(output_dir, "imputation_results_chr_all.txt"), sep="\t", index=False)
             print("Check 'imputation_results_chr_all.txt' for results")
