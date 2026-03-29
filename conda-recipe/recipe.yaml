@@ -1,0 +1,45 @@
+context:
+  name: pred-ld
+  version: 1.0.0
+
+package:
+  name: ${{ name }}
+  version: ${{ version }}
+
+source:
+  path: ..
+  filter:
+    exclude:
+      - "output/**"
+      - ".git/**"
+      - "paper/**"
+
+build:
+  noarch: python
+  script:
+    - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+
+requirements:
+  host:
+    - python >=3.8
+    - pip
+    - setuptools
+  run:
+    - python >=3.8
+    - pandas >=1.5.3,<2.0
+    - numpy >=1.24.0,<2.0
+    - dask >=2023.9.1
+    - pytz
+
+tests:
+- script:
+    - pred_ld --help
+about:
+  homepage: https://github.com/pbagos/PRED-LD
+  summary: A tool for GWAS summary statistics imputation using precalculated LD statistics
+  description: |
+    PRED-LD is a tool for efficient imputation of GWAS summary statistics using
+    precalculated LD statistics from TOP-LD, HapMap, or Pheno Scanner resources.
+  license: GPL-3.0-only
+  license_file: LICENSE
+  repository: https://github.com/pbagos/PRED-LD

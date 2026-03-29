@@ -27,6 +27,7 @@ def main():
 
     parser.add_argument('--maf', type=float, required=True, help='MAF input value')
     parser.add_argument('--ref', type=str, required=False, help='LD Reference files (Pheno_Scanner, TOP_LD, Hap_Map or all_panels)',default='all_panels')
+    parser.add_argument('--ref-dir', type=str, required=False, help='Path to the directory containing reference files', default='ref')
     parser.add_argument('--imp_list', type=str, required=False,
                         help='A filename to define SNPs to impute (each SNP has a new line, no header)')
 
@@ -38,6 +39,7 @@ def main():
     population = args.pop
     maf_input = args.maf
     ref_file = args.ref
+    ref_dir = args.ref_dir
     imp_snp_list_path = args.imp_list
 
     if imp_snp_list_path != None:
@@ -48,7 +50,7 @@ def main():
         print(f"Error: File {file_path} not found.")
         return
 
-    pred_ld_functions.process_data(file_path, r2threshold, population, maf_input, ref_file,imp_snp_list)
+    pred_ld_functions.process_data(file_path, r2threshold, population, maf_input, ref_file, imp_snp_list, ref_dir)
 
 
 if __name__ == "__main__":

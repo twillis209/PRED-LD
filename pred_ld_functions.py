@@ -121,14 +121,14 @@ def harmonise_data_Hap_Map(joined_data_ref):
     return joined_data_ref
 
 
-def Hap_Map_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list):
+def Hap_Map_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list, ref_dir='ref'):
     print(f"Loading Hap Map files ({population}) ...")
 
     if population not in ['YRI', 'CHB', 'JPT', 'CEU', 'MKK', 'LWK', 'CHD', 'GIH', "TSI", 'MEX', "ASW"]:
         print("This population is not available in HapMap files. Please select a different population...")
         exit()
-    maf_file = f'ref/Hap_Map/allele_freqs_chr{chrom}_{population}_phase3.2_nr.b36_fwd.txt.gz'
-    ld_file = f'ref/Hap_Map/ld_chr{chrom}_{population}.txt.gz'
+    maf_file = f'{ref_dir}/Hap_Map/allele_freqs_chr{chrom}_{population}_phase3.2_nr.b36_fwd.txt.gz'
+    ld_file = f'{ref_dir}/Hap_Map/ld_chr{chrom}_{population}.txt.gz'
     maf_df = dd.read_csv(maf_file, sep='\s+', blocksize=None)
     # Calculating the Minor Allele Frequency (MAF)
     # maf_df['MAF'] = maf_df[['refallele_freq', 'otherallele_freq']].min(axis=1)
@@ -193,10 +193,10 @@ def Hap_Map_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold
     return final_result
 
 
-def Hap_Map_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list):
+def Hap_Map_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list, ref_dir='ref'):
     # Fetch LD info data
     outputData = Hap_Map_LD_info_dask(list(study_df['snp']), chromosome, population, maf_input, r2threshold,
-                                      imp_snp_list)
+                                      imp_snp_list, ref_dir)
 
     outputData = pd.merge(outputData, study_df, left_on='rsID1', right_on='snp', how='left')
     outputData['chr'] = chromosome
@@ -301,15 +301,15 @@ def Hap_Map_process(study_df, r2threshold, population, maf_input, chromosome, im
     return out_df
 
 
-def pheno_Scanner_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list):
+def pheno_Scanner_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list, ref_dir='ref'):
     if R2_threshold < 0.8:
         print("Pheno Scanner include data with a R2 threshold >= 0.8. The R2 threshold will be set to 0.8")
         R2_threshold = 0.8
 
     print("Loading Pheno Scanner files...")
 
-    maf_file = 'ref/Pheno_Scanner/1000G.txt'
-    ld_file = f'ref/Pheno_Scanner/1000G_{population}/1000G_{population}_chr{chrom}.txt.gz'
+    maf_file = f'{ref_dir}/Pheno_Scanner/1000G.txt'
+    ld_file = f'{ref_dir}/Pheno_Scanner/1000G_{population}/1000G_{population}_chr{chrom}.txt.gz'
     population_map = {'EUR': 'eur', 'EAS': 'eas', 'AFR': 'afr', 'AMR': 'amr', 'SAS': 'sas'}
 
     maf_pop = population_map.get(population, None)
@@ -372,10 +372,10 @@ def pheno_Scanner_LD_info_dask(rs_list, chrom, population, maf_threshold, R2_thr
     return final_result
 
 
-def pheno_Scanner_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list):
+def pheno_Scanner_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list, ref_dir='ref'):
     # Fetch LD info data
     outputData = pheno_Scanner_LD_info_dask(list(study_df['snp']), chromosome, population, maf_input, r2threshold,
-                                            imp_snp_list)
+                                            imp_snp_list, ref_dir)
     outputData = pd.merge(outputData, study_df, left_on='rsID2', right_on='snp', how='left')
 
     outputData['chr'] = chromosome
@@ -477,12 +477,12 @@ def pheno_Scanner_process(study_df, r2threshold, population, maf_input, chromoso
     return out_df
 
 
-def TOP_LD_info(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list):
+def TOP_LD_info(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp_list, ref_dir='ref'):
     print("Loading TOP-LD files...")
     # Consider converting these to Parquet for better performance
-    maf_file = 'ref/TOP_LD/' + population + '/SNV/'+ population + '_chr' + str(
+    maf_file = f'{ref_dir}/TOP_LD/' + population + '/SNV/'+ population + '_chr' + str(
         chrom) + '_no_filter_0.2_1000000_info_annotation.csv.gz'
-    ld_file = 'ref/TOP_LD/' + population + '/SNV/' + population + '_chr' + str(
+    ld_file = f'{ref_dir}/TOP_LD/' + population + '/SNV/' + population + '_chr' + str(
         chrom) + '_no_filter_0.2_1000000_LD.csv.gz'
 
      # Load MAF DataFrame
@@ -536,10 +536,10 @@ def TOP_LD_info(rs_list, chrom, population, maf_threshold, R2_threshold, imp_snp
     return result
 
 
-def TOP_LD_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list):
+def TOP_LD_process(study_df, r2threshold, population, maf_input, chromosome, imp_snp_list, ref_dir='ref'):
     # Fetch LD info data
 
-    outputData = TOP_LD_info(list(study_df['snp']), chromosome, population, maf_input, r2threshold, imp_snp_list)
+    outputData = TOP_LD_info(list(study_df['snp']), chromosome, population, maf_input, r2threshold, imp_snp_list, ref_dir)
     # Harmonise with TOP-LD
     print("Harmonise with TOP-LD panel...")
 
@@ -657,7 +657,7 @@ def TOP_LD_process(study_df, r2threshold, population, maf_input, chromosome, imp
     return out_df
 
 
-def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_snp_list):
+def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_snp_list, ref_dir='ref'):
     final_results_list = []
 
     study_df = pd.read_csv(file_path, sep="\t")
@@ -674,7 +674,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
     # Depending on the reference panel...
     if ref_panel == 'TOP_LD':
         for chrom in chroms:
-            final_data = TOP_LD_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list)
+            final_data = TOP_LD_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
 
             data = pd.read_csv(file_path, sep="\t")
 
@@ -705,7 +705,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
     if ref_panel == 'Pheno_Scanner':
         for chrom in chroms:
-            final_data = pheno_Scanner_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list)
+            final_data = pheno_Scanner_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
 
             data = pd.read_csv(file_path, sep="\t")
             data['z'] = data['beta'] / data['SE']
@@ -735,7 +735,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
     if ref_panel == 'Hap_Map':
         for chrom in chroms:
-            final_data = Hap_Map_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list)
+            final_data = Hap_Map_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
 
             data = pd.read_csv(file_path, sep="\t")
             data['z'] = data['beta'] / data['SE']
@@ -770,7 +770,7 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
             # For HapMap, we need to take all the panels and merge them...
             if population == 'EUR':
                 pop_hm = "CEU"
-                final_data_hm = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list)
+                final_data_hm = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
 
                 # pop_hm = "TSI"
                 # final_data_hm_TSI = Hap_Map_process(study_df, r2threshold, pop_hm , maf_input, chrom, imp_snp_list)
@@ -783,32 +783,32 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
             if population == 'AFR':
                 pop_hm = "YRI"
-                final_data_hm_YRI = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list)
+                final_data_hm_YRI = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
 
                 pop_hm = "MKK"
-                final_data_hm_MKK = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list)
+                final_data_hm_MKK = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
 
                 pop_hm = "LWK"
-                final_data_hm_LWK = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list)
+                final_data_hm_LWK = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
 
                 pop_hm = "ASW"
-                final_data_hm_ASW = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list)
+                final_data_hm_ASW = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
 
                 final_data_hm = pd.concat([final_data_hm_YRI, final_data_hm_MKK, final_data_hm_LWK, final_data_hm_ASW])
 
             if population == 'EAS':
                 pop_hm = "CHB"
-                final_data_hm_CHB = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list)
+                final_data_hm_CHB = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
                 pop_hm = "JPT"
-                final_data_hm_JPT = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list)
+                final_data_hm_JPT = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
                 pop_hm = "CHD"
-                final_data_hm_CHD = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list)
+                final_data_hm_CHD = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
 
                 final_data_hm = pd.concat([final_data_hm_CHB, final_data_hm_JPT, final_data_hm_CHD])
 
             if population == 'SAS':
                 pop_hm = 'GIH'
-                final_data_hm = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list)
+                final_data_hm = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir)
 
             # Keep the largest R2 value if a snp is common in any of the panels
             final_data_hm = final_data_hm.groupby('snp').apply(lambda x: x.loc[x['R2'].idxmax()]).reset_index(drop=True)
@@ -816,9 +816,9 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
             # final_data_hm = Hap_Map_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list)
 
-            final_data_ps = pheno_Scanner_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list)
+            final_data_ps = pheno_Scanner_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
 
-            final_data_tld = TOP_LD_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list)
+            final_data_tld = TOP_LD_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list, ref_dir)
 
             final_data_ps['source'] = 'Pheno Scanner'
             final_data_tld['source'] = 'TOP-LD'
