@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "pred-ld"
+version = "1.0.0"
+description = "GWAS summary statistics imputation using precalculated LD statistics"
+readme = "README.md"
+license = { text = "GPL-3.0" }
+requires-python = ">=3.8"
+dependencies = [
+    "pandas>=1.5",
+    "numpy>=1.24",
+    "dask>=2023.9",
+]
+
+[project.scripts]
+pred-ld = "pred_ld:main"
+
+[tool.setuptools]
+py-modules = ["pred_ld", "pred_ld_functions"]

@@ -3,11 +3,11 @@ import os
 import argparse
 import pandas as pd
 import pred_ld_functions
-start = time.time()
 
 
 def main():
 
+    start = time.time()
 
     # Parse arguments
     global imp_snp_list
@@ -54,9 +54,9 @@ def main():
 
     pred_ld_functions.process_data(file_path, r2threshold, population, maf_input, ref_file, imp_snp_list, ref_dir, output_dir)
 
+    end = time.time()
+    print(f"Total Time: {end - start} seconds")
+
 
 if __name__ == "__main__":
     main()
-
-end = time.time()
-print(f"Total Time: {end - start} seconds")
