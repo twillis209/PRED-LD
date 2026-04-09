@@ -214,7 +214,8 @@ def Hap_Map_process(study_df, r2threshold, population, maf_input, chromosome, im
 
     outputData['imputed'] = 0
 
-    outputData = outputData.groupby('rsID2').apply(lambda x: x.loc[x['R2'].idxmax()]).reset_index(drop=True)
+    idx = outputData.groupby('rsID2')['R2'].idxmax()
+    outputData = outputData.loc[idx].reset_index(drop=True)
 
     out_df = pd.DataFrame({
         'snp': outputData['rsID2'],
@@ -397,7 +398,8 @@ def pheno_Scanner_process(study_df, r2threshold, population, maf_input, chromoso
 
     outputData['imputed'] = 0
     # print(outputData.head())
-    outputData = outputData.groupby('rsID2').apply(lambda x: x.loc[x['R2'].idxmax()]).reset_index(drop=True)
+    idx = outputData.groupby('rsID2')['R2'].idxmax()
+    outputData = outputData.loc[idx].reset_index(drop=True)
 
     out_df = pd.DataFrame({
         'snp': outputData['rsID2'],
@@ -555,7 +557,8 @@ def TOP_LD_process(study_df, r2threshold, population, maf_input, chromosome, imp
     outputData = outputData.drop(['snp', 'pos'], axis=1)
 
     outputData['imputed'] = 0
-    outputData = outputData.groupby('rsID2').apply(lambda x: x.loc[x['R2'].idxmax()]).reset_index(drop=True)
+    idx = outputData.groupby('rsID2')['R2'].idxmax()
+    outputData = outputData.loc[idx].reset_index(drop=True)
 
     out_df = pd.DataFrame({
         'snp': outputData['rsID2'],
@@ -783,8 +786,8 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
 
                 # final_data_hm = pd.concat([final_data_hm_CEU, final_data_hm_TSI])
                 # Keep the largest R2 value if a snp is common in any of the panels
-                final_data_hm = final_data_hm.groupby('snp').apply(lambda x: x.loc[x['R2'].idxmax()]).reset_index(
-                    drop=True)
+                idx = final_data_hm.groupby('snp')['R2'].idxmax()
+                final_data_hm = final_data_hm.loc[idx].reset_index(drop=True)
 
             if population == 'AFR':
                 pop_hm = "YRI"
@@ -816,7 +819,8 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
                 final_data_hm = Hap_Map_process(study_df, r2threshold, pop_hm, maf_input, chrom, imp_snp_list, ref_dir, output_dir)
 
             # Keep the largest R2 value if a snp is common in any of the panels
-            final_data_hm = final_data_hm.groupby('snp').apply(lambda x: x.loc[x['R2'].idxmax()]).reset_index(drop=True)
+            idx = final_data_hm.groupby('snp')['R2'].idxmax()
+            final_data_hm = final_data_hm.loc[idx].reset_index(drop=True)
             final_data_hm['source'] = 'HapMap'
 
             # final_data_hm = Hap_Map_process(study_df, r2threshold, population, maf_input, chrom, imp_snp_list)
@@ -835,7 +839,8 @@ def process_data(file_path, r2threshold, population, maf_input, ref_file, imp_sn
             if imp_snp_list == True:
                 final_data = final_data.loc[final_data.groupby('snp')['R2'].idxmax()]
             else:
-                final_data = final_data.groupby('snp').apply(lambda x: x.loc[x['R2'].idxmax()]).reset_index(drop=True)
+                idx = final_data.groupby('snp')['R2'].idxmax()
+                final_data = final_data.loc[idx].reset_index(drop=True)
             print(len(final_data))
 
             data = pd.read_csv(file_path, sep="\t")
